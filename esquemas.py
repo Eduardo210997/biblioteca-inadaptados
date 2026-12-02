@@ -9,7 +9,7 @@ class LibroLeer(BaseModel):
     editorial_id: int
 
 class LibroCrear(BaseModel):
-    nombre:str= Field(min_length=1, max_length=2000)
+    nombre: str = Field(min_length=1, max_length=200)
     autor_id:int= Field(ge=1)
     editorial_id: int= Field(ge=1)
 
@@ -24,5 +24,5 @@ class LibroActualizar(LibroCrear):
     pass
 
 class Token(BaseModel):
-    acces_token: str
+    access_token: str
     token_type: str="bearer"

@@ -1,8 +1,13 @@
+import os
+
+from dotenv import load_dotenv
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
-URL_BASE_DE_DATOS = "postgresql+psycopg://postgres:contrasena@localhost:5432/biblioteca"
+load_dotenv()
+
+URL_BASE_DE_DATOS = os.environ["URL_BASE_DE_DATOS"]
 
 motor = create_engine(URL_BASE_DE_DATOS)
 Sesion = sessionmaker(bind=motor)

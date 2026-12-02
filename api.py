@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Depends, HTTPException, Header
+from fastapi import FastAPI, Depends, HTTPException, Query
 from fastapi.security import OAuth2PasswordRequestForm
 from catalogo import Catalogo
 from basedatos import obtener_sesion
@@ -9,17 +9,7 @@ from modelos import Autor, Editorial, Libro, Bibliotecario
 from seguridad import bibliotecario_actual, crear_token, verificar_contrasena
 
 
-
-# LLAVE_DE_LA_BIBLIOTECA="la-llave-para-entra-a-la-api"
-
-# def revisar_llave(x_api_key: str | None = Header(default=None)):
-#     if x_api_key is None:
-#         raise HTTPException(status_code=401, detail="falta tu API KEY")
-#     if x_api_key != LLAVE_DE_LA_BIBLIOTECA:
-#         raise HTTPException(status_code=401, detail="Esa llave es incorrecta")
-#     return x_api_key
-
-app = FastAPI(title="Biblioteca Inadaptados", version="0.1") #dependencies=[Depends(revisar_llave)])
+app = FastAPI(title="Biblioteca Inadaptados", version="0.1")
 
 
 def buscar_libro(libro_id:int, sesion: Session) -> Libro: 
@@ -33,7 +23,7 @@ def revisar_referencias(datos: LibroCrear, sesion: Session) -> None:
         raise HTTPException(status_code = 400, detail=f"No existe un autor con ese id: {datos.autor_id}")
 
     if sesion.get(Editorial, datos.editorial_id) is None:
-        raise HTTPException(status_code = 400, detail=f"No existe un autor con ese id: {datos.editorial_id}")
+        raise HTTPException(status_code = 400, detail=f"No existe una editorial con ese id: {datos.editorial_id}")
 
     
 
@@ -49,26 +39,40 @@ def login(
     bibliotecario = sesion.query(Bibliotecario).filter_by(correo=formulario.username).first()
     if bibliotecario is None or not verificar_contrasena(formulario.password, bibliotecario.contraseña_hash):
         raise HTTPException(status_code=401, detail="Correo o contraseña incorrecta")
-    return Token(acces_token=crear_token(bibliotecario.correo))
+    return Token(access_token=crear_token(bibliotecario.correo))
 
 @app.get("/libros", response_model=list[LibroLeer])
-def listar_libros(autor_id: int | None=None, sesion: Session = Depends(obtener_sesion)):
+def listar_libros(
+    autor_id: int | None = None,
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=10, ge=1, le=100),
+    sesion: Session = Depends(obtener_sesion),
+):
     consulta = sesion.query(Libro).order_by(Libro.id)
     if autor_id is not None:
         consulta = consulta.filter_by(autor_id=autor_id)
-    return consulta.all()
+    return consulta.offset(skip).limit(limit).all()
 
 @app.get("/libros/{libro_id}", response_model=LibroLeer)
 def ver_libro(libro_id:int, sesion:Session = Depends(obtener_sesion)):
     return buscar_libro(libro_id, sesion)
 
 @app.post("/libros", response_model=LibroLeer, status_code=201)
-def crear_libro(datos:LibroCrear, sesion:Session=Depends(obtener_sesion)):
+def crear_libro(
+    datos: LibroCrear,
+    sesion: Session = Depends(obtener_sesion),
+    bibliotecario: Bibliotecario = Depends(bibliotecario_actual),
+):
     revisar_referencias(datos, sesion)
     return Catalogo(sesion).agregar_libro(**datos.model_dump())
 
 @app.put("/libros/{libro_id}", response_model=LibroLeer)
-def actualizar_libro(libro_id:int, datos:LibroActualizar, sesion:Session=Depends(obtener_sesion)):
+def actualizar_libro(
+    libro_id: int,
+    datos: LibroActualizar,
+    sesion: Session = Depends(obtener_sesion),
+    bibliotecario: Bibliotecario = Depends(bibliotecario_actual),
+):
     libro = buscar_libro(libro_id, sesion)
     revisar_referencias(datos, sesion)
     for campo, valor in datos.model_dump().items():
@@ -77,7 +81,11 @@ def actualizar_libro(libro_id:int, datos:LibroActualizar, sesion:Session=Depends
     return libro
 
 @app.delete("/libros/{libro_id}", status_code=204)
-def borrar_libro(libro_id: int, sesion: Session = Depends(obtener_sesion)):
+def borrar_libro(
+    libro_id: int,
+    sesion: Session = Depends(obtener_sesion),
+    bibliotecario: Bibliotecario = Depends(bibliotecario_actual),
+):
     libro = buscar_libro(libro_id, sesion)
 
     if libro.prestamos:

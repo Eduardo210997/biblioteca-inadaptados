@@ -1,41 +1,50 @@
+import os
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
+from dotenv import load_dotenv
 from fastapi import Depends, HTTPException
-from fastapi.security import OAuth2AuthorizationCodeBearer
-from sqlalchemy.orm import Session
+from fastapi.security import OAuth2PasswordBearer
 from jose import JWTError, jwt
+from sqlalchemy.orm import Session
 
 from basedatos import obtener_sesion
 from modelos import Bibliotecario
 
-CLAVE_SECRETA = ""
+load_dotenv()
+
+CLAVE_SECRETA = os.environ["CLAVE_SECRETA"]
 ALGORITMO = "HS256"
-MINUTO_VIGENCIA = 30
+MINUTOS_VIGENCIA = 30
 
-esquema_oauth2 = OAuth2AuthorizationCodeBearer(tokenUrl="login")
+esquema_oauth2 = OAuth2PasswordBearer(tokenUrl="login")
 
-def hashear(contraseña:str) -> str:
-    return bcrypt.hashpw(contraseña.encode(), bcrypt.gensalt()).decode()
 
-def verificar_contrasena(contrasena:str, hash_guardado:str) -> bool:
+def hashear(contrasena: str) -> str:
+    return bcrypt.hashpw(contrasena.encode(), bcrypt.gensalt()).decode()
+
+
+def verificar_contrasena(contrasena: str, hash_guardado: str) -> bool:
     return bcrypt.checkpw(contrasena.encode(), hash_guardado.encode())
 
-def crear_token(correo:str) -> str:
-    vence= datetime.now(timezone.utc) + timedelta(minutes=MINUTO_VIGENCIA)
-    return jwt.encode({"sub":correo, "exp":vence}, CLAVE_SECRETA, algorithm=ALGORITMO)
+
+def crear_token(correo: str) -> str:
+    vence = datetime.now(timezone.utc) + timedelta(minutes=MINUTOS_VIGENCIA)
+    return jwt.encode({"sub": correo, "exp": vence}, CLAVE_SECRETA, algorithm=ALGORITMO)
+
 
 def bibliotecario_actual(
-        token: str = Depends(esquema_oauth2),
-        sesion: Session = Depends(obtener_sesion),
+    token: str = Depends(esquema_oauth2),
+    sesion: Session = Depends(obtener_sesion),
 ) -> Bibliotecario:
-    try: 
+    try:
         contenido = jwt.decode(token, CLAVE_SECRETA, algorithms=[ALGORITMO])
     except JWTError:
         raise HTTPException(status_code=401, detail="Token inválido o vencido")
 
-    bibliotecario = sesion.query(Bibliotecario).filter_by(correo = contenido[""]).first()
-
+    bibliotecario = (
+        sesion.query(Bibliotecario).filter_by(correo=contenido.get("sub")).first()
+    )
     if bibliotecario is None:
         raise HTTPException(status_code=401, detail="Token inválido o vencido")
 

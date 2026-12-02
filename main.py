@@ -1,59 +1,69 @@
+import os
 from datetime import date, timedelta
+
+from dotenv import load_dotenv
 
 from basedatos import Sesion
 from catalogo import Catalogo
-from excepciones import LibroNoEncontradoError
-from modelos import Autor, Editorial, Prestamo, Usuario
+from modelos import Autor, Bibliotecario, Editorial, Prestamo, Usuario
+from seguridad import hashear
 
-sesion = Sesion()
+load_dotenv()
 
-rulfo = Autor(nombre="Juan Rulfo")
-garro = Autor(nombre="Elena Garro")
-fce = Editorial(nombre="Fondo de Cultura Económica")
-mortiz = Editorial(nombre="Joaquín Mortiz")
-sesion.add_all([rulfo, garro, fce, mortiz])
-sesion.commit()
+CORREO_XIMENA = "ximena@inadaptados.mx"
 
-catalogo = Catalogo(sesion)
-catalogo.agregar_libro("Pedro Páramo", rulfo.id, fce.id)
-catalogo.agregar_libro("El llano en llamas", rulfo.id, fce.id)
-catalogo.agregar_libro("Los recuerdos del porvenir", garro.id, mortiz.id)
-catalogo.listar_libros()
-print("Libros en el catálogo:", catalogo.total_libros())
 
-karla = Usuario(nombre="Karla Pedroza", edad=22, direccion="Calle Nieto 305")
-beto = Usuario(nombre="Beto Rangel", edad=19, direccion="Av. Madero 120")
-sesion.add_all([karla, beto])
-sesion.commit()
+def sembrar_catalogo(sesion) -> None:
+    catalogo = Catalogo(sesion)
+    if catalogo.total_libros() > 0:
+        print("Ya hay libros en el catálogo; no se vuelve a sembrar.")
+        return
 
-pedro_paramo = rulfo.libros[0]
-recuerdos = garro.libros[0]
-entrega = date.today() + timedelta(days=14)
-sesion.add_all(
-    [
-        Prestamo(usuario_id=karla.id, libro_id=pedro_paramo.id, fecha_entrega=entrega),
-        Prestamo(usuario_id=karla.id, libro_id=recuerdos.id, fecha_entrega=entrega),
-        Prestamo(usuario_id=beto.id, libro_id=pedro_paramo.id, fecha_entrega=entrega),
-    ]
-)
-sesion.commit()
+    rulfo = Autor(nombre="Juan Rulfo")
+    garro = Autor(nombre="Elena Garro")
+    fce = Editorial(nombre="Fondo de Cultura Económica")
+    mortiz = Editorial(nombre="Joaquín Mortiz")
+    sesion.add_all([rulfo, garro, fce, mortiz])
+    sesion.commit()
 
-print("Libros que pidió", karla.nombre + ":", [libro.nombre for libro in karla.libros])
-print(
-    "Quién ha pedido",
-    pedro_paramo.nombre + ":",
-    [usuario.nombre for usuario in pedro_paramo.usuarios],
-)
+    pedro_paramo = catalogo.agregar_libro("Pedro Páramo", rulfo.id, fce.id)
+    catalogo.agregar_libro("El llano en llamas", rulfo.id, fce.id)
+    recuerdos = catalogo.agregar_libro("Los recuerdos del porvenir", garro.id, mortiz.id)
 
-try:
-    catalogo.buscar(9999)
-except LibroNoEncontradoError as error:
-    print("Aviso:", error)
+    karla = Usuario(nombre="Karla Pedroza", edad=22, direccion="Calle Nieto 305")
+    beto = Usuario(nombre="Beto Rangel", edad=19, direccion="Av. Madero 120")
+    sesion.add_all([karla, beto])
+    sesion.commit()
 
-print(f"{rulfo.nombre}: {len(rulfo.libros)} libros")
-for libro in rulfo.libros:
-    print("  -", libro.nombre, "| editorial:", libro.editorial.nombre)
+    entrega = date.today() + timedelta(days=14)
+    sesion.add_all(
+        [
+            Prestamo(usuario_id=karla.id, libro_id=pedro_paramo.id, fecha_entrega=entrega),
+            Prestamo(usuario_id=karla.id, libro_id=recuerdos.id, fecha_entrega=entrega),
+            Prestamo(usuario_id=beto.id, libro_id=pedro_paramo.id, fecha_entrega=entrega),
+        ]
+    )
+    sesion.commit()
+    print("Catálogo sembrado:", catalogo.total_libros(), "libros.")
 
-catalogo.listar_libros()
 
-sesion.close()
+def sembrar_bibliotecaria(sesion) -> None:
+    if sesion.query(Bibliotecario).filter_by(correo=CORREO_XIMENA).first() is not None:
+        print("Ximena ya existe; no se vuelve a crear.")
+        return
+
+    ximena = Bibliotecario(
+        nombre="Ximena Ruvalcaba",
+        correo=CORREO_XIMENA,
+        turno="matutino",
+        contraseña_hash=hashear(os.environ["CONTRASENA_BIBLIOTECARIA"]),
+    )
+    sesion.add(ximena)
+    sesion.commit()
+    print("Bibliotecaria creada:", ximena)
+
+
+if __name__ == "__main__":
+    with Sesion() as sesion:
+        sembrar_catalogo(sesion)
+        sembrar_bibliotecaria(sesion)

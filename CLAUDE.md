@@ -11,12 +11,13 @@ Todos se corren desde esta carpeta (`CLASES/BIBLIOTECA`) con el entorno `.venv` 
 - Aplicar migraciones: `alembic upgrade head`.
 - Generar una migración tras cambiar `modelos.py`: `alembic revision --autogenerate -m "descripcion"`,
   revisar el archivo generado en `alembic/versions/` y luego `alembic upgrade head`.
-- Pruebas: `pytest`; una sola: `pytest ruta/test_archivo.py::test_nombre`. Todavía no hay pruebas
-  ni pytest instalado en `.venv`.
+- Sembrar datos de ejemplo y a la bibliotecaria: `python main.py` (se puede correr varias veces).
+- Pruebas: `pytest`; una sola: `pytest tests/test_api.py::test_nombre`.
 
+`.env` (no está en git) define `URL_BASE_DE_DATOS`, `CLAVE_SECRETA` y `CONTRASENA_BIBLIOTECARIA`.
 No hay `requirements.txt`; las dependencias son las instaladas en `.venv` (fastapi, uvicorn,
-sqlalchemy 2, alembic, psycopg 3, pydantic 2, bcrypt, python-dotenv). `seguridad.py` importa
-`jose` (python-jose), que aún no está instalado.
+sqlalchemy 2, alembic, psycopg 3, pydantic 2, bcrypt, python-dotenv, python-jose, python-multipart,
+pytest, httpx).
 
 ## Arquitectura
 
@@ -40,10 +41,12 @@ esta carpeta:
   `bibliotecario_actual` para proteger rutas.
 - `alembic/`: migraciones. `env.py` toma la URL y `Base.metadata` de `basedatos.py` e importa
   `modelos` para que el autogenerate vea las tablas.
+- `tests/`: `conftest.py` sustituye `obtener_sesion` por una sesión dentro de una transacción
+  (`join_transaction_mode="create_savepoint"`) que se deshace al final de cada prueba, y siembra
+  ahí sus propios datos. Las pruebas corren contra la base de `.env`, migrada, sin dejar rastro.
 
-Scripts sueltos de clase, no parte de la API: `main.py` (siembra datos de ejemplo usando la
-sesión directamente), `crear_tablas.py` (borra y recrea todo con `create_all`; obsoleto frente a
-Alembic, ver reglas), `huella.py` (demo de bcrypt).
+Fuera de la API: `main.py` siembra el catálogo de ejemplo y a la bibliotecaria si no existen;
+`crear_tablas.py` borra y recrea todo con `create_all` (obsoleto frente a Alembic, ver reglas).
 
 ## Reglas del proyecto
 
