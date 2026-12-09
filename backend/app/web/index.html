@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Biblioteca Inadaptados</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/estilos.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <symbol id="i-libro" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></symbol>
+  <symbol id="i-candado" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-izq" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></symbol>
+  <symbol id="i-der" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></symbol>
+  <symbol id="i-lapiz" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+  <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
+  <symbol id="i-basura" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></symbol>
+  <symbol id="i-alerta" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
+  <symbol id="i-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-palomita" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+</svg>
+
+<header class="cabecera">
+  <div class="cabecera-interior">
+    <a href="#/" class="marca">
+      <span class="marca-icono"><svg class="icono" width="22" height="22" aria-hidden="true"><use href="#i-libro"/></svg></span>
+      <span class="marca-texto"><span class="marca-chica">Biblioteca</span><span class="marca-grande">Inadaptados</span></span>
+    </a>
+    <nav aria-label="Principal" class="nav">
+      <a href="#/" class="nav-enlace" id="nav-catalogo">Catálogo</a>
+      <a href="#/panel" class="nav-enlace" id="nav-panel" hidden>Panel</a>
+      <button type="button" class="boton-cabecera" id="cerrar-sesion" hidden>Cerrar sesión</button>
+      <a href="#/login" class="boton-cabecera" id="nav-login"><svg class="icono" width="16" height="16" aria-hidden="true"><use href="#i-candado"/></svg>Acceso bibliotecaria</a>
+    </nav>
+  </div>
+</header>
+
+<main class="principal">
+
+  <!-- Catálogo: GET /autores, GET /editoriales, GET /libros?skip&limit&autor_id -->
+  <section id="v-catalogo" aria-labelledby="t-cat" hidden>
+    <div class="encabezado-vista">
+      <div class="encabezado-texto">
+        <h1 id="t-cat" class="titulo">Catálogo</h1>
+        <p class="subtitulo">Consulta los libros de la biblioteca. No necesitas cuenta.</p>
+      </div>
+      <div class="campo filtro">
+        <label for="f-autor" class="etiqueta">Filtrar por autor</label>
+        <select id="f-autor" class="control control-filtro">
+          <option value="">Todos los autores</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="c-error" role="alert" class="aviso-error" hidden>
+      <svg class="icono" width="20" height="20" aria-hidden="true"><use href="#i-alerta"/></svg>
+      <div><p class="aviso-titulo">No se pudo cargar el catálogo</p><p class="aviso-texto" id="c-error-texto"></p></div>
+    </div>
+
+    <div id="c-cargando" hidden>
+      <p role="status" class="cargando"><span class="punto"></span>Cargando libros…</p>
+      <ul class="rejilla" aria-hidden="true">
+        <li class="esqueleto"><span></span><span></span><span></span></li>
+        <li class="esqueleto"><span></span><span></span><span></span></li>
+        <li class="esqueleto"><span></span><span></span><span></span></li>
+        <li class="esqueleto"><span></span><span></span><span></span></li>
+        <li class="esqueleto"><span></span><span></span><span></span></li>
+        <li class="esqueleto"><span></span><span></span><span></span></li>
+      </ul>
+    </div>
+
+    <ul id="c-lista" class="rejilla" hidden></ul>
+
+    <div id="c-vacio" class="caja-vacia" hidden>
+      <span class="circulo-icono"><svg class="icono" width="30" height="30" aria-hidden="true"><use href="#i-libro"/></svg></span>
+      <h2 class="titulo-caja">El catálogo está vacío</h2>
+      <p class="texto-caja">Todavía no hay libros registrados. Cuando la bibliotecaria dé de alta alguno, aparecerá aquí.</p>
+    </div>
+
+    <div id="c-filtro-vacio" class="caja-vacia" hidden>
+      <h2 class="titulo-caja">No hay libros de <span id="c-filtro-nombre"></span></h2>
+      <button type="button" class="boton boton-secundario" id="quitar-filtro">Ver todos los autores</button>
+    </div>
+
+    <div id="c-sin-res" class="caja-vacia" hidden>
+      <h2 class="titulo-caja">No hay libros en la página <span class="mono" id="c-sin-res-pagina"></span></h2>
+      <p class="texto-caja">El catálogo termina en la página anterior.</p>
+      <button type="button" class="boton boton-primario" id="c-volver">Volver a la página <span id="c-volver-pagina"></span></button>
+    </div>
+
+    <nav id="c-paginas" aria-label="Páginas del catálogo" class="paginacion" hidden>
+      <button type="button" class="boton boton-secundario" id="c-anterior"><svg class="icono" width="18" height="18" aria-hidden="true"><use href="#i-izq"/></svg>Anterior</button>
+      <span class="mono">Página <span id="c-pagina"></span></span>
+      <button type="button" class="boton boton-secundario" id="c-siguiente">Siguiente<svg class="icono" width="18" height="18" aria-hidden="true"><use href="#i-der"/></svg></button>
+    </nav>
+  </section>
+
+  <!-- Detalle: GET /libros/{libro_id} -->
+  <section id="v-detalle" hidden>
+    <a href="#/" class="enlace-volver"><svg class="icono" width="18" height="18" aria-hidden="true"><use href="#i-izq"/></svg>Volver al catálogo</a>
+
+    <p role="status" class="cargando" id="d-cargando" hidden><span class="punto"></span>Cargando libro…</p>
+
+    <article id="d-libro" aria-labelledby="t-libro" class="tarjeta-detalle" hidden>
+      <p class="sobretitulo">LIBRO · ID <span id="d-id"></span></p>
+      <h1 id="t-libro" class="titulo-libro"></h1>
+      <dl class="datos-libro">
+        <dt>Autor</dt><dd id="d-autor"></dd>
+        <dt>Editorial</dt><dd id="d-editorial"></dd>
+      </dl>
+      <button type="button" class="boton boton-secundario separado" id="d-editar" hidden><svg class="icono" width="16" height="16" aria-hidden="true"><use href="#i-lapiz"/></svg>Editar en el panel</button>
+    </article>
+
+    <div id="d-404" class="caja-vacia caja-angosta" hidden>
+      <span class="insignia">404</span>
+      <h1 class="titulo-404">Este libro no existe</h1>
+      <p class="texto-caja" id="d-404-texto"></p>
+      <p class="texto-caja">Puede que el enlace esté mal escrito o que el libro se haya dado de baja.</p>
+      <a href="#/" class="boton boton-primario">Ir al catálogo</a>
+    </div>
+
+    <div id="d-error" role="alert" class="aviso-error caja-angosta" hidden>
+      <svg class="icono" width="20" height="20" aria-hidden="true"><use href="#i-alerta"/></svg>
+      <div><p class="aviso-titulo">No se pudo cargar el libro</p><p class="aviso-texto" id="d-error-texto"></p></div>
+    </div>
+  </section>
+
+  <!-- Iniciar sesión: POST /login (formulario: username, password) -->
+  <section id="v-login" class="columna-login" hidden>
+    <div id="l-aviso" role="alert" class="aviso-info" hidden>
+      <svg class="icono" width="22" height="22" aria-hidden="true"><use href="#i-reloj"/></svg>
+      <div><p class="aviso-titulo">Tu sesión venció</p><p class="aviso-texto">Por seguridad, cada sesión dura un tiempo limitado. Inicia sesión otra vez para seguir; si estabas guardando algo, vuelve a intentarlo después de entrar.</p><p class="aviso-texto mono" id="l-aviso-detalle"></p></div>
+    </div>
+    <form id="form-login" class="tarjeta-form" novalidate>
+      <div>
+        <h1 class="titulo-form">Iniciar sesión</h1>
+        <p class="subtitulo-form">Acceso para el personal de la biblioteca.</p>
+      </div>
+      <div id="l-error" role="alert" class="aviso-error" hidden>
+        <svg class="icono" width="20" height="20" aria-hidden="true"><use href="#i-alerta"/></svg>
+        <div><p class="aviso-titulo" id="l-error-texto"></p><p class="aviso-texto">Revisa los dos datos e intenta de nuevo.</p></div>
+      </div>
+      <div class="campo">
+        <label for="l-correo" class="etiqueta">Correo</label>
+        <input id="l-correo" name="username" type="email" autocomplete="username" class="control mono" aria-describedby="e-correo">
+        <p id="e-correo" class="error-campo" hidden></p>
+      </div>
+      <div class="campo">
+        <label for="l-pass" class="etiqueta">Contraseña</label>
+        <input id="l-pass" name="password" type="password" autocomplete="current-password" class="control mono" aria-describedby="e-pass">
+        <p id="e-pass" class="error-campo" hidden></p>
+      </div>
+      <button type="submit" class="boton boton-primario boton-grande" id="l-entrar">Entrar</button>
+    </form>
+    <a href="#/" class="enlace-volver centrado">Volver al catálogo</a>
+  </section>
+
+  <!-- Panel: POST, PUT y DELETE /libros con Authorization: Bearer -->
+  <section id="v-panel" aria-labelledby="t-panel" hidden>
+    <div class="encabezado-vista">
+      <div>
+        <h1 id="t-panel" class="titulo">Panel de libros</h1>
+        <p class="subtitulo">Da de alta, edita o da de baja libros del catálogo.</p>
+      </div>
+      <button type="button" class="boton boton-primario" id="p-nuevo"><svg class="icono" width="18" height="18" aria-hidden="true"><use href="#i-mas"/></svg>Dar de alta un libro</button>
+    </div>
+
+    <div id="p-toast" role="status" class="aviso-ok" hidden>
+      <svg class="icono" width="20" height="20" aria-hidden="true"><use href="#i-palomita"/></svg><span id="p-toast-texto"></span>
+    </div>
+
+    <div class="panel-cuerpo">
+      <form id="form-libro" class="tarjeta-form panel-form" novalidate aria-labelledby="t-form">
+        <h2 id="t-form" class="titulo-seccion">Dar de alta un libro</h2>
+
+        <div id="b-error" role="alert" class="aviso-error aviso-compacto" hidden>
+          <svg class="icono" width="18" height="18" aria-hidden="true"><use href="#i-alerta"/></svg><span id="b-error-texto"></span>
+        </div>
+
+        <div class="campo">
+          <div class="fila-etiqueta">
+            <label for="b-nombre" class="etiqueta">Nombre</label>
+            <span aria-live="polite" class="contador" id="b-contador">0/200</span>
+          </div>
+          <input id="b-nombre" name="nombre" type="text" class="control" aria-describedby="e-nombre">
+          <p id="e-nombre" class="error-campo" hidden></p>
+        </div>
+
+        <div class="campo">
+          <label for="b-autor" class="etiqueta">Autor</label>
+          <select id="b-autor" name="autor_id" class="control" aria-describedby="e-autor">
+            <option value="">Elige un autor</option>
+          </select>
+          <p id="e-autor" class="error-campo" hidden></p>
+        </div>
+
+        <div class="campo">
+          <label for="b-editorial" class="etiqueta">Editorial</label>
+          <select id="b-editorial" name="editorial_id" class="control" aria-describedby="e-editorial">
+            <option value="">Elige una editorial</option>
+          </select>
+          <p id="e-editorial" class="error-campo" hidden></p>
+        </div>
+
+        <div class="acciones-form">
+          <button type="submit" class="boton boton-primario crece" id="b-guardar">Dar de alta</button>
+          <button type="button" class="boton boton-secundario" id="b-cancelar" hidden>Cancelar</button>
+        </div>
+      </form>
+
+      <div class="panel-tabla">
+        <div id="p-error" role="alert" class="aviso-error" hidden>
+          <svg class="icono" width="20" height="20" aria-hidden="true"><use href="#i-alerta"/></svg>
+          <div><p class="aviso-titulo">No se pudo cargar la lista</p><p class="aviso-texto" id="p-error-texto"></p></div>
+        </div>
+        <div class="caja-tabla">
+          <table class="tabla">
+            <caption>Libros registrados</caption>
+            <thead>
+              <tr>
+                <th scope="col" class="col-nombre">Nombre</th>
+                <th scope="col" class="col-autor">Autor</th>
+                <th scope="col" class="col-editorial">Editorial</th>
+                <th scope="col" class="col-acciones">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="p-filas"></tbody>
+          </table>
+        </div>
+        <nav aria-label="Páginas del panel" class="paginacion">
+          <button type="button" class="boton boton-secundario" id="p-anterior">Anterior</button>
+          <span class="mono">Página <span id="p-pagina"></span></span>
+          <button type="button" class="boton boton-secundario" id="p-siguiente">Siguiente</button>
+        </nav>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Dar de baja: DELETE /libros/{libro_id} -->
+<dialog id="dlg" class="dialogo" aria-labelledby="t-dlg">
+  <div id="dlg-pregunta">
+    <h2 id="t-dlg" class="titulo-dialogo">¿Dar de baja «<span class="dlg-nombre"></span>»?</h2>
+    <p class="texto-dialogo">El libro dejará de aparecer en el catálogo. Esta acción no se puede deshacer.</p>
+    <div id="dlg-error" role="alert" class="aviso-error aviso-compacto" hidden>
+      <svg class="icono" width="18" height="18" aria-hidden="true"><use href="#i-alerta"/></svg><span id="dlg-error-texto"></span>
+    </div>
+    <div class="acciones-dialogo">
+      <button type="button" class="boton boton-secundario" data-cerrar>Cancelar</button>
+      <button type="button" class="boton boton-peligro" id="dlg-confirmar">Sí, dar de baja</button>
+    </div>
+  </div>
+  <div id="dlg-409" hidden>
+    <span class="etiqueta-roja">No se dio de baja</span>
+    <h2 class="titulo-dialogo">«<span class="dlg-nombre"></span>» tiene <span id="dlg-prestamos"></span></h2>
+    <p class="texto-dialogo">Un libro con préstamos registrados no se puede dar de baja. Sigue en el catálogo tal como estaba; no se borró nada.</p>
+    <p class="texto-dialogo mono" id="dlg-409-detalle"></p>
+    <div class="acciones-dialogo">
+      <button type="button" class="boton boton-primario" data-cerrar>Entendido</button>
+    </div>
+  </div>
+  <div id="dlg-404" hidden>
+    <h2 class="titulo-dialogo">«<span class="dlg-nombre"></span>» ya no existe</h2>
+    <p class="texto-dialogo">Alguien más lo dio de baja antes que tú. Al cerrar este aviso lo quitamos de la lista.</p>
+    <p class="texto-dialogo mono" id="dlg-404-detalle"></p>
+    <div class="acciones-dialogo">
+      <button type="button" class="boton boton-primario" data-cerrar>Entendido</button>
+    </div>
+  </div>
+</dialog>
+
+</body>
+</html>
