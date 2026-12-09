@@ -7,15 +7,18 @@ from starlette.routing import Match, Mount
 from app.catalogo import Catalogo
 from app.basedatos import obtener_sesion
 from sqlalchemy.orm import Session
+from app import ia
 from app.esquemas import (
     AutorLeer,
     EditorialLeer,
     LibroActualizar,
     LibroCrear,
     LibroLeer,
+    RecomendacionLeer,
+    RecomendacionPedir,
     Token,
 )
-from app.excepciones import LibroNoEncontradoError
+from app.excepciones import ErrorDelProveedorIA, LibroNoEncontradoError
 from app.modelos import Autor, Editorial, Libro, Bibliotecario
 from app.seguridad import bibliotecario_actual, crear_token, verificar_contrasena
 
@@ -117,6 +120,35 @@ def borrar_libro(
     sesion.commit()
 
     return None
+
+MAXIMO_DE_RECOMENDACIONES = 3
+
+@app.post("/recomendaciones", response_model=list[RecomendacionLeer])
+def recomendar_libros(
+    datos: RecomendacionPedir,
+    sesion: Session = Depends(obtener_sesion),
+    bibliotecario: Bibliotecario = Depends(bibliotecario_actual),
+):
+    libros = sesion.query(Libro).order_by(Libro.id).all()
+    if not libros:
+        raise HTTPException(status_code=404, detail="El catálogo está vacío; no hay libros que recomendar")
+
+    try:
+        sugerencias = ia.recomendar(datos.gusto, libros)
+    except ErrorDelProveedorIA as error:
+        raise HTTPException(status_code=error.codigo, detail=error.mensaje)
+
+    # El modelo puede inventar ids o repetirlos: solo pasan los que existen, una vez cada uno.
+    libros_por_id = {libro.id: libro for libro in libros}
+    recomendaciones = []
+    for sugerencia in sugerencias:
+        libro = libros_por_id.get(sugerencia.libro_id)
+        if libro is None or any(r.libro_id == libro.id for r in recomendaciones):
+            continue
+        recomendaciones.append(RecomendacionLeer(libro_id=libro.id, nombre=libro.nombre, motivo=sugerencia.motivo))
+        if len(recomendaciones) == MAXIMO_DE_RECOMENDACIONES:
+            break
+    return recomendaciones
 
 
 # El front (HTML, CSS y JS sin build) se monta al final, después de todas las rutas de la API,

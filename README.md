@@ -2,7 +2,9 @@
 
 API de una biblioteca hecha en el curso de POO de Instituto Inadaptados. Permite consultar el
 catálogo de libros, autores y editoriales sin iniciar sesión, y a la bibliotecaria agregar,
-modificar y borrar libros después de iniciar sesión con un token JWT.
+modificar y borrar libros después de iniciar sesión con un token JWT. Incluye el Recomendador del
+mostrador: la bibliotecaria describe lo que busca un lector y Gemini sugiere hasta 3 libros del
+catálogo, cada uno con una frase de por qué.
 
 Está hecha con FastAPI, SQLAlchemy 2, Alembic, PostgreSQL y pytest. El contrato de cada ruta está
 en [docs/contrato-api.md](docs/contrato-api.md).
@@ -80,5 +82,18 @@ deshace al terminar, así que no hace falta haber sembrado nada ni tener la API 
 | `MINUTOS_VIGENCIA` | Minutos que dura un token (opcional, por omisión 30) | `30` |
 | `CORREO_BIBLIOTECARIA` | Correo de la bibliotecaria que crea la semilla; es el `username` del login | `ximena@inadaptados.mx` |
 | `CONTRASENA_BIBLIOTECARIA` | Su contraseña; se guarda hasheada con bcrypt | `una-contrasena-segura` |
+| `GEMINI_API_KEY` | API key de Gemini para `POST /recomendaciones` (opcional: sin ella esa ruta responde 503 y lo demás funciona) | la que te da Google AI Studio |
+| `MODELO_GEMINI` | Modelo de Gemini que usa el recomendador (opcional, por omisión `gemini-4-hydrogen`) | `gemini-4-hydrogen` |
 
 `backend/.env` nunca se sube a git.
+
+## Cómo conseguir la API key de Gemini
+
+1. Entra a https://aistudio.google.com/apikey con tu cuenta de Google.
+2. Da clic en **Create API key**. Si es tu primera vez, AI Studio te crea un proyecto y una key; si
+   ya usas Google Cloud, puedes elegir o importar un proyecto.
+3. Copia la key y pégala en `backend/.env` como `GEMINI_API_KEY=...`. Reinicia la API.
+
+Hay un nivel gratuito con límites de uso; si lo rebasas, Gemini responde 429 y la API devuelve 502
+con ese mensaje. La key es un secreto: va solo en `backend/.env`, nunca en el código ni en git. Las
+pruebas no la necesitan: sustituyen la llamada a Gemini por una función falsa y corren sin internet.

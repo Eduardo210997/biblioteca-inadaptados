@@ -17,6 +17,9 @@ class Configuracion(BaseSettings):
     MINUTOS_VIGENCIA: int = 30
     CORREO_BIBLIOTECARIA: str
     CONTRASENA_BIBLIOTECARIA: str
+    # Recomendador con Gemini. Sin key la API arranca igual y POST /recomendaciones responde 503.
+    GEMINI_API_KEY: str = ""
+    MODELO_GEMINI: str = "gemini-4-hydrogen"
 
 
 configuracion = Configuracion()

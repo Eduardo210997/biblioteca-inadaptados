@@ -49,6 +49,11 @@ y `pytest.ini` (`pythonpath = .`) ponen `backend/` en el path para que eso funci
 - `app/web/`: el front (`index.html`, `app.js`, `estilos.css`), sin build. `api.py` lo monta al
   final con `StaticFiles` en `/` (clase `MontajeWeb`: solo atiende `/` y archivos que existen, así
   las rutas de la API no cambian). `app.js` usa rutas relativas y guarda el token en `sessionStorage`.
+- `app/ia.py`: `recomendar(gusto, libros)` llama a Gemini (SDK `google-genai`, salida estructurada
+  con `RespuestaRecomendador`, 20 s de espera, sin reintentos) y convierte todo error en
+  `ErrorDelProveedorIA` (503 sin key, 504 timeout, 502 lo demás). `POST /recomendaciones` en
+  `api.py` lo llama como `ia.recomendar` para que las pruebas lo sustituyan con `monkeypatch`;
+  ninguna prueba debe llamar a Gemini de verdad.
 - `app/seguridad.py`: hash de contraseñas con bcrypt, creación/verificación de JWT (`sub` = correo)
   y la dependencia `bibliotecario_actual`.
 - `alembic/`: migraciones. `env.py` usa la `sqlalchemy.url` que le pase quien lo llama desde Python
